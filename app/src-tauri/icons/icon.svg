@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- RepoGuard: щит, внутри — список находок с цветными планками уровней, как в таблице отчёта -->
+  <rect x="40" y="40" width="944" height="944" rx="170" fill="#1f2226"/>
+  <rect x="40" y="40" width="944" height="944" rx="170" fill="none" stroke="#3a3f46" stroke-width="10"/>
+  <path d="M512 150 L800 252 V500 C800 690 680 822 512 886 C344 822 224 690 224 500 V252 Z" fill="#26292e" stroke="#7fb0e8" stroke-width="54" stroke-linejoin="round"/>
+  <rect x="336" y="354" width="38" height="72" fill="#e5484d"/>
+  <rect x="404" y="372" width="290" height="36" rx="4" fill="#e6e8eb"/>
+  <rect x="336" y="470" width="38" height="72" fill="#f08c2e"/>
+  <rect x="404" y="488" width="236" height="36" rx="4" fill="#9aa1ab"/>
+  <rect x="336" y="586" width="38" height="72" fill="#d6b23a"/>
+  <rect x="404" y="604" width="168" height="36" rx="4" fill="#9aa1ab"/>
+</svg>

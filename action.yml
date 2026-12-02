@@ -1,0 +1,88 @@
+name: RepoGuard
+description: "Find leaked keys, tokens and passwords (files and git history) and vulnerable dependencies. Uploads SARIF to GitHub Security and fails the job from a chosen severity."
+author: RepoGuard
+branding:
+  icon: shield
+  color: green
+
+inputs:
+  path:
+    description: "Folder to scan (relative to the workspace)."
+    default: "."
+  fail-on:
+    description: "Fail the job when a finding of this severity or higher is found: low, medium, high, critical."
+    default: high
+  history:
+    description: "Scan git history too. Needs `fetch-depth: 0` in actions/checkout."
+    default: "true"
+  dependencies:
+    description: "Check dependencies against OSV.dev (needs internet)."
+    default: "true"
+  sarif-file:
+    description: "Where to write the SARIF report."
+    default: repoguard.sarif
+  upload-sarif:
+    description: "Upload the report to GitHub code scanning (needs `security-events: write`)."
+    default: "true"
+
+outputs:
+  sarif-file:
+    description: "Path to the SARIF report."
+    value: ${{ inputs.sarif-file }}
+  exit-code:
+    description: "0 — nothing at or above the threshold, 1 — findings at or above it."
+    value: ${{ steps.scan.outputs.code }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install Rust
+      uses: dtolnay/rust-toolchain@stable
+
+    - name: Cache RepoGuard build
+      uses: Swatinem/rust-cache@v2
+      with:
+        workspaces: ${{ github.action_path }}
+        key: repoguard-action
+
+    - name: Build RepoGuard CLI
+      shell: bash
+      run: cargo build --release --locked -p repoguard-cli --manifest-path "$GITHUB_ACTION_PATH/Cargo.toml"
+
+    - name: Scan
+      id: scan
+      shell: bash
+      env:
+        RG_PATH: ${{ inputs.path }}
+        RG_FAIL_ON: ${{ inputs.fail-on }}
+        RG_HISTORY: ${{ inputs.history }}
+        RG_DEPS: ${{ inputs.dependencies }}
+        RG_SARIF: ${{ inputs.sarif-file }}
+      run: |
+        args=(scan "$RG_PATH" --format sarif --output "$RG_SARIF" --fail-on "$RG_FAIL_ON" --quiet)
+        [ "$RG_HISTORY" = "true" ] || args+=(--no-history)
+        [ "$RG_DEPS" = "true" ] || args+=(--no-deps)
+        set +e
+        "$GITHUB_ACTION_PATH/target/release/repoguard" "${args[@]}"
+        code=$?
+        set -e
+        echo "code=$code" >> "$GITHUB_OUTPUT"
+        if [ "$code" -ge 2 ]; then echo "::error::RepoGuard could not finish the scan"; exit "$code"; fi
+        results=$(grep -o '"ruleId"' "$RG_SARIF" | wc -l)
+        echo "RepoGuard: $results result(s) in $RG_SARIF, threshold: $RG_FAIL_ON" >> "$GITHUB_STEP_SUMMARY"
+
+    - name: Upload SARIF to code scanning
+      if: ${{ always() && inputs.upload-sarif == 'true' && steps.scan.outputs.code != '' }}
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ inputs.sarif-file }}
+        category: repoguard
+
+    - name: Fail on findings
+      if: ${{ steps.scan.outputs.code == '1' }}
+      shell: bash
+      env:
+        RG_FAIL_ON: ${{ inputs.fail-on }}
+      run: |
+        echo "::error::RepoGuard found secrets or vulnerabilities at or above '$RG_FAIL_ON'. See the Security tab or the job summary."
+        exit 1

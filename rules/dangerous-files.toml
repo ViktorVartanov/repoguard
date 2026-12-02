@@ -1,0 +1,195 @@
+# Опасные файлы: сам факт, что такой файл попал в репозиторий, — находка (весь файл).
+#
+# Как добавить файл: новый блок [[file]].
+#   id        — стабильный идентификатор (входит в отпечаток для игнор-листа — не меняй у существующих)
+#   title     — короткое название в отчёте
+#   severity  — critical | high | medium | low
+#   path      — регулярка по пути относительно корня (разделитель /), обычно с (?i)
+#   exclude   — регулярка-исключение по пути (необязательно)
+#   content   — файл опасен, только если в нём есть совпадение (необязательно; бинарные
+#               файлы с этим условием не помечаются)
+#   description, advice_ru, advice_en — описание и что делать
+#
+# Порядок важен: срабатывает первый подходящий блок, поэтому частные случаи — выше общих.
+
+[[file]]
+id = "repoguard-git-credentials"
+title = "Git credentials file"
+severity = "critical"
+path = '''(?i)(?:^|/)\.git-credentials$'''
+description = "Git credential store: logins and tokens for git hosting in plain text."
+advice_ru = "Отзови токены и пароли из файла в настройках GitHub/GitLab/Bitbucket, удали файл из репозитория и истории git."
+advice_en = "Revoke the tokens and passwords from this file in GitHub/GitLab/Bitbucket settings, then remove it from the repository and git history."
+
+[[file]]
+id = "repoguard-keepass-database"
+title = "KeePass database"
+severity = "high"
+path = '''(?i)(?:^|/)[^/]+\.(?:kdbx|kdb)$'''
+description = "KeePass password database. It is encrypted with a master password, but anyone with the file can try to crack it offline."
+advice_ru = "Смени все пароли из этой базы KeePass и мастер-пароль, удали файл из репозитория и истории git. Базу паролей храни вне репозитория."
+advice_en = "Change every password in this KeePass database and its master password, then remove the file from the repository and git history. Keep password databases outside the repository."
+
+[[file]]
+id = "repoguard-browser-passwords"
+title = "Browser password store"
+severity = "critical"
+path = '''(?i)(?:^|/)(?:\.mozilla/(?:[^/]+/)*(?:logins\.json|key[34]\.db|signons\.sqlite)|(?:[^/]*firefox[^/]*/(?:[^/]+/)*)(?:logins\.json|key[34]\.db)|Login Data|[^/]+\.(?:keychain|psafe3|agilekeychain|opvault))$'''
+description = "Saved browser passwords or a password manager database."
+advice_ru = "Смени все пароли, которые хранились в этом профиле или базе паролей, и удали файл из репозитория и истории git."
+advice_en = "Change every password stored in this profile or password database and remove the file from the repository and git history."
+
+[[file]]
+id = "repoguard-shadow-file"
+title = "System password hashes (shadow)"
+severity = "critical"
+path = '''(?i)(?:^|/)(?:etc/(?:shadow|gshadow)(?:-|\.bak)?|master\.passwd)$'''
+description = "Unix password hash database. Hashes can be cracked offline."
+advice_ru = "Смени пароли всех пользователей из файла на тех машинах, откуда он взят, и удали файл из репозитория и истории git."
+advice_en = "Change the passwords of every user in this file on the machines it came from and remove it from the repository and git history."
+
+[[file]]
+id = "repoguard-htpasswd"
+title = "htpasswd file"
+severity = "high"
+path = '''(?i)(?:^|/)\.htpasswd$'''
+description = "Apache/nginx basic-auth users with password hashes."
+advice_ru = "Смени пароли пользователей из .htpasswd, а сам файл храни вне репозитория."
+advice_en = "Change the passwords of the users in .htpasswd and keep the file outside the repository."
+
+[[file]]
+id = "repoguard-ftp-passwd"
+title = "FTP server password file"
+severity = "high"
+path = '''(?i)(?:^|/)(?:proftpdpasswd|ftpd\.passwd|pure-ftpd\.passwd|pureftpd\.passwd|vsftpd\.user_list)$'''
+description = "FTP server accounts with password hashes."
+advice_ru = "Смени пароли FTP-пользователей и удали файл из репозитория и истории git."
+advice_en = "Change the FTP users' passwords and remove the file from the repository and git history."
+
+[[file]]
+id = "repoguard-netrc"
+title = "netrc credentials file"
+severity = "high"
+path = '''(?i)(?:^|/)[._]netrc$'''
+description = "Logins and passwords for FTP, HTTP and mail servers in plain text."
+advice_ru = "Смени пароли из .netrc на соответствующих серверах и удали файл из репозитория и истории git."
+advice_en = "Change the passwords from .netrc on the servers it lists and remove the file from the repository and git history."
+
+[[file]]
+id = "repoguard-pgpass"
+title = "PostgreSQL password file"
+severity = "high"
+path = '''(?i)(?:^|/)\.pgpass$'''
+description = "PostgreSQL connection passwords in plain text."
+advice_ru = "Смени пароли пользователей БД из .pgpass и удали файл из репозитория и истории git."
+advice_en = "Change the database passwords from .pgpass and remove the file from the repository and git history."
+
+[[file]]
+id = "repoguard-cloud-credentials"
+title = "Cloud credentials file"
+severity = "critical"
+path = '''(?i)(?:^|/)(?:\.s3cfg|\.boto|\.aws/credentials|\.tugboat|\.azure/accessTokens\.json|\.config/gcloud/(?:credentials\.db|access_tokens\.db|legacy_credentials/.+)|\.config/doctl/config\.yaml)$'''
+description = "Cloud provider CLI credentials (AWS, Google Cloud, Azure, DigitalOcean)."
+advice_ru = "Отзови ключи из файла в консоли облака и создай новые. Файлы CLI держи только в домашней папке, не в проекте."
+advice_en = "Revoke the keys from this file in the cloud console and create new ones. Keep CLI credential files in your home folder, never in a project."
+
+[[file]]
+id = "repoguard-docker-auth-file"
+title = "Docker registry credentials"
+severity = "high"
+path = '''(?i)(?:^|/)(?:\.dockercfg|\.docker/config\.json)$'''
+content = '''"auth"\s*:\s*"[^"]{8,}'''
+description = "Docker registry login (user:password or token in base64)."
+advice_ru = "Выполни docker logout, смени пароль или токен в Docker Hub (Account Settings → Security) и удали файл из репозитория."
+advice_en = "Run docker logout, change the password or token in Docker Hub (Account Settings → Security) and remove the file from the repository."
+
+[[file]]
+id = "repoguard-package-registry-auth"
+title = "Package registry credentials"
+severity = "high"
+path = '''(?i)(?:^|/)(?:\.npmrc|\.yarnrc(?:\.yml)?|\.pypirc|\.gem/credentials|\.nuget/NuGet\.Config|\.m2/settings\.xml|\.gradle/gradle\.properties)$'''
+# Значение, а не подстановка: ${NPM_TOKEN}, <token>, {{ token }} файл не делают опасным
+content = '''(?i)(?:_auth(?:token)?|_password|npmauthtoken|password|api_key|token)\s*[=:]\s*["']?[A-Za-z0-9_+/.-]'''
+description = "Credentials for npm, PyPI, RubyGems, NuGet or Maven: they allow publishing packages in your name."
+advice_ru = "Отзови токен в реестре пакетов (npmjs.com → Access Tokens, pypi.org → API tokens) и не храни его в файле проекта: используй переменную окружения."
+advice_en = "Revoke the token in the package registry (npmjs.com → Access Tokens, pypi.org → API tokens) and keep it out of project files: use an environment variable."
+
+[[file]]
+id = "repoguard-github-cli-config"
+title = "GitHub CLI token file"
+severity = "critical"
+path = '''(?i)(?:^|/)(?:hub|\.config/hub|\.config/gh/hosts\.yml)$'''
+content = '''(?i)oauth_token\s*:'''
+description = "hub / gh configuration with a GitHub OAuth token."
+advice_ru = "Отзови токен в GitHub → Settings → Applications и удали файл из репозитория и истории git."
+advice_en = "Revoke the token in GitHub → Settings → Applications and remove the file from the repository and git history."
+
+[[file]]
+id = "repoguard-wordpress-config"
+title = "WordPress config (wp-config.php)"
+severity = "high"
+path = '''(?i)(?:^|/)wp-config\.php$'''
+description = "WordPress config with the database password and secret keys."
+advice_ru = "Смени пароль БД и ключи (новые: api.wordpress.org/secret-key/1.1/salt), а wp-config.php держи вне git: в репозитории только wp-config-sample.php."
+advice_en = "Change the database password and keys (new ones: api.wordpress.org/secret-key/1.1/salt) and keep wp-config.php out of git: commit only wp-config-sample.php."
+
+[[file]]
+id = "repoguard-jenkins-credentials"
+title = "Jenkins credentials file"
+severity = "high"
+path = '''(?i)(?:^|/)credentials\.xml$'''
+content = '''(?i)password|secret|privatekey|apitoken'''
+description = "Jenkins credentials store. Its secrets can be decrypted with the server's master key."
+advice_ru = "Смени все пароли и токены из credentials.xml и удали файл из репозитория и истории git."
+advice_en = "Change every password and token from credentials.xml and remove it from the repository and git history."
+
+[[file]]
+id = "repoguard-app-saved-passwords"
+title = "App config with saved passwords"
+severity = "high"
+path = '''(?i)(?:^|/)(?:filezilla\.xml|recentservers\.xml|sitemanager\.xml|sftp-config\.json|\.ftpconfig|\.remote-sync\.json|deployment-config\.json|\.vscode/sftp\.json|\.idea/WebServers\.xml|\.idea/dataSources\.local\.xml|dbeaver-data-sources\.xml|\.dbeaver/credentials-config\.json|robomongo\.json|ventrilo_srv\.ini|\.esmtprc|\.msmtprc|\.fetchmailrc)$'''
+content = '''(?i)pass|pwd|secret|credential'''
+description = "An FTP/SFTP, database or mail client config that stores server passwords (FileZilla, Sublime/Atom/VS Code SFTP, JetBrains, DBeaver, Robomongo, esmtp)."
+advice_ru = "Смени пароли серверов из этого файла и добавь файл в .gitignore: настройки клиента не должны попадать в репозиторий."
+advice_en = "Change the server passwords from this file and add it to .gitignore: client settings must not be committed."
+
+[[file]]
+id = "repoguard-env-file"
+title = ".env file in repository"
+severity = "high"
+path = '''(?i)(?:^|/)\.env(?:\.[a-z0-9_.-]+)?$'''
+exclude = '''(?i)\.env\.(?:[a-z0-9_-]+\.)*(?:example|sample|template|tmpl|tpl|dist|defaults?|schema|vault|enc|encrypted|d\.ts)$'''
+description = "A .env file is committed to the repository. It usually contains API keys and passwords."
+advice_ru = "Удали .env из репозитория, добавь его в .gitignore и смени все ключи, которые в нём были. Затем удали файл из истории git."
+advice_en = "Remove .env from the repository, add it to .gitignore and rotate every key it contained. Then remove the file from git history."
+
+[[file]]
+id = "repoguard-private-key-file"
+title = "Private key file"
+severity = "critical"
+path = '''(?i)(?:^|/)(?:id_(?:rsa|dsa|ecdsa|ed25519)|secring\.(?:gpg|skr)|[^/]+\.(?:pem|key|pfx|p12|jks|keystore|ppk|asc\.key))$'''
+# Публичные сертификаты и цепочки — не секрет
+exclude = '''(?i)(?:^|/)[^/]*(?:cert|chain|public|pubkey|ca-bundle|cacert|root-ca)[^/]*\.pem$'''
+description = "A private key file (id_rsa, id_ed25519, *.pem, *.key, *.pfx, *.p12, *.jks, *.ppk) is committed to the repository."
+advice_ru = "Считай ключ скомпрометированным: выпусти новую пару и удали старый публичный ключ с серверов. Затем удали файл из истории git."
+advice_en = "Treat the key as compromised: generate a new key pair and remove the old public key from servers. Then remove the file from git history."
+
+# Хранилище сертификатов NSS (Firefox, Thunderbird, Chromium на Linux): в нём доверенные сертификаты,
+# а не пароли. Пароли лежат в logins.json, ключ к ним — в key4.db (правило выше).
+[[file]]
+id = "repoguard-nss-cert-store"
+title = "Browser certificate store (NSS)"
+severity = "low"
+path = '''(?i)(?:^|/)(?:cert[89]\.db|secmod\.db|pkcs11\.txt)$'''
+description = "NSS certificate database from a browser or mail profile: trusted and client certificates, no passwords. Usually committed together with a whole profile."
+advice_ru = "Обычно это часть профиля браузера, попавшая в репозиторий целиком. Проверь, нет ли рядом logins.json и key4.db, и убери профиль из репозитория."
+advice_en = "Usually part of a browser profile committed as a whole. Check for logins.json and key4.db next to it and remove the profile from the repository."
+
+[[file]]
+id = "repoguard-database-dump"
+title = "Database dump"
+severity = "medium"
+path = '''(?i)(?:^|/)(?:[^/]+\.(?:sqlite|sqlite3|db|dump|bak)|[^/]*(?:dump|backup)[^/]*\.sql(?:\.gz)?)$'''
+description = "A database dump or local database file is committed to the repository."
+advice_ru = "Удали дамп из репозитория и истории: в нём могут быть данные пользователей и хэши паролей."
+advice_en = "Remove the dump from the repository and its history: it may contain user data and password hashes."

@@ -1,0 +1,94 @@
+# Публичные значения из документации и стандартов: одинаковые у всех, это не утечка.
+# Находка с таким значением (или содержащая его) не показывается.
+#
+# Как добавить: новый блок [[example]].
+#   value  — само значение (регистр не важен; совпадение по вхождению)
+#   source — откуда оно (стандарт, документация)
+
+[[example]]
+value = "2b7e151628aed2a6abf7158809cf4f3c"
+source = "FIPS-197 / NIST SP 800-38A: тестовый ключ AES-128"
+
+[[example]]
+value = "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+source = "FIPS-197, приложение C: тестовый ключ AES-256"
+
+[[example]]
+value = "000102030405060708090a0b0c0d0e0f"
+source = "FIPS-197, приложение C: тестовый ключ AES-128"
+
+[[example]]
+value = "603deb1015ca71be2b73aef0857d77811f352c073b6108d72d9810a30914dff4"
+source = "NIST SP 800-38A: тестовый ключ AES-256"
+
+[[example]]
+value = "8e73b0f7da0e6452c810f32b809079e562f8ead2522c6b7b"
+source = "NIST SP 800-38A: тестовый ключ AES-192"
+
+[[example]]
+value = "6bc1bee22e409f96e93d7e117393172a"
+source = "NIST SP 800-38A: открытый текст тестовых векторов AES"
+
+[[example]]
+value = "3ad77bb40d7a3660a89ecaf32466ef97"
+source = "NIST SP 800-38A: шифртекст ECB-AES128"
+
+[[example]]
+value = "AKIAIOSFODNN7EXAMPLE"
+source = "Документация AWS: пример access key"
+
+[[example]]
+value = "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
+source = "Документация AWS: пример secret key"
+
+[[example]]
+value = "je7MtGbClwBF/2Zp9Utk/h3yCo8nvbEXAMPLEKEY"
+source = "Документация AWS: пример secret key"
+
+[[example]]
+value = "Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErC"
+source = "Microsoft Docs: ключ эмулятора Azurite"
+
+[[example]]
+value = "92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi"
+source = "Laravel: bcrypt-хэш слова password из фабрик"
+
+[[example]]
+value = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c"
+source = "jwt.io: пример токена"
+
+[[example]]
+value = "pk_test_TYooMQauvdEDq54NiTphI7jx"
+source = "Документация Stripe: пример публичного ключа"
+
+[[example]]
+value = "dGhlIHNhbXBsZSBub25jZQ=="
+source = "RFC 6455: пример Sec-WebSocket-Key"
+
+[[example]]
+value = "s3pPLMBiTxaQ9kYGzzhZRbK+xOo="
+source = "RFC 6455: пример Sec-WebSocket-Accept"
+
+[[example]]
+value = "SplxlOBeZQQYbYS6WxSbIA"
+source = "RFC 6749: пример кода авторизации OAuth 2.0"
+
+[[example]]
+value = "2YotnFZFEjr1zCsicMWpAA"
+source = "RFC 6749: пример access token OAuth 2.0"
+
+[[example]]
+value = "tGzv3JOkF0XG5Qx2TlKWIA"
+source = "RFC 6749: пример refresh token OAuth 2.0"
+
+[[example]]
+value = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"
+source = "RFC 7636: пример code_verifier PKCE"
+
+[[example]]
+value = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"
+source = "RFC 7636: пример code_challenge PKCE"
+
+[[example]]
+value = "0123456789abcdef0123456789abcdef"
+source = "Последовательность 0-f: заглушка из примеров"

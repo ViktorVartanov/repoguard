@@ -1,0 +1,192 @@
+# Дополнительные правила RepoGuard (поверх базы gitleaks).
+# Формат тот же, что у gitleaks.toml.
+
+# Опасные файлы по имени (.env, ключи, дампы, .netrc…) — в dangerous-files.toml.
+
+[[rules]]
+id = "repoguard-db-connection-string"
+description = "Database connection string with an embedded password."
+regex = '''(?i)\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|redis|amqp)://[^:@\s/'"]+:([^@\s/'"]{3,})@[^\s'"]+'''
+keywords = ["postgres", "mysql", "mariadb", "mongodb", "redis", "amqp"]
+[[rules.allowlists]]
+regexes = ['''(?i)^(?:password|pass|pwd|secret|changeme|\$\{?[a-z_]+\}?|<[^>]+>|\[[^\]]+\]|your[-_a-z]*|.*your[-_]?password.*)$''']
+
+# Discord bot tokens: base64 user id (starts with M, N or O), timestamp, HMAC.
+[[rules]]
+id = "discord-bot-token"
+description = "Discord bot token grants full control of the bot account."
+regex = '''(?:^|[^A-Za-z0-9_.-])([MNO][A-Za-z0-9_-]{23,25}\.[A-Za-z0-9_-]{6}\.[A-Za-z0-9_-]{27,38})(?:[^A-Za-z0-9_.-]|$)'''
+secretGroup = 1
+
+# ---------------------------------------------------------------- Облачные ключи (уровень «Критично»)
+
+# Секретный ключ AWS / S3-совместимых хранилищ в конфигах (~/.aws/credentials, .env, YAML)
+[[rules]]
+id = "aws-secret-access-key"
+description = "AWS secret access key. Together with the key ID it gives access to the AWS account."
+regex = '''(?im)\b(?:aws_?)?secret_?access_?key["']?[ \t]*[:=][ \t]*["']?([A-Za-z0-9/+=]{30,60})(?:["' \t,;#\r]|$)'''
+keywords = ["secret_access_key", "secretaccesskey", "secret-access-key"]
+entropy = 3.5
+[[rules.allowlists]]
+stopwords = ["example"]
+
+# s3cmd: ~/.s3cfg
+[[rules]]
+id = "aws-s3cfg-secret-key"
+description = "Secret key in an s3cmd config (.s3cfg): access to S3 storage."
+path = '''(?i)(?:^|/)\.s3cfg$'''
+regex = '''(?im)^[ \t]*secret_key[ \t]*=[ \t]*([A-Za-z0-9/+=]{16,80})[ \t]*(?:#.*)?\r?$'''
+
+[[rules]]
+id = "gcp-service-account-key"
+description = "Google Cloud service account key (JSON). It gives the service account's access to the project."
+regex = '''"private_key_id"\s*:\s*"([a-f0-9]{40})"'''
+keywords = ["private_key_id"]
+
+[[rules]]
+id = "azure-storage-connection-string"
+description = "Azure Storage connection string with the account key: full access to the storage account."
+regex = '''(?i)DefaultEndpointsProtocol=https?;AccountName=[a-z0-9]{3,24};AccountKey=([A-Za-z0-9+/]{86}==)'''
+keywords = ["accountkey="]
+# Публичный ключ эмулятора Azurite из документации Microsoft
+[[rules.allowlists]]
+stopwords = ["eby8vdm02xnocqflquwjpllmetlcdxj1ouzft50usrz6ifsufq2uverc"]
+
+[[rules]]
+id = "azure-shared-access-key"
+description = "Azure Service Bus / Event Hubs connection string with a shared access key."
+regex = '''(?i)Endpoint=sb://[^;\s]+;SharedAccessKeyName=[^;\s]+;SharedAccessKey=([A-Za-z0-9+/]{43}=)'''
+keywords = ["sharedaccesskey="]
+
+# Старые токены DigitalOcean без префикса dop_v1_
+[[rules]]
+id = "digitalocean-legacy-token"
+description = "DigitalOcean API token (old format without a prefix): access to droplets, DNS and billing."
+regex = '''(?i)(?:digitalocean|digital_ocean|do_(?:api_)?(?:token|key)|doctl)[\w"' -]{0,30}?[:=][ \t]*["']?([a-f0-9]{64})\b'''
+keywords = ["digitalocean", "digital_ocean", "do_token", "do_api", "do_key", "doctl"]
+
+[[rules]]
+id = "digitalocean-tugboat-api-key"
+description = "DigitalOcean API key in a tugboat config (.tugboat)."
+path = '''(?i)(?:^|/)\.tugboat$'''
+regex = '''(?im)^[ \t]*api_key[ \t]*:[ \t]*["']?([A-Za-z0-9]{32,64})'''
+
+# Ключ Heroku рядом со словом heroku: 32 hex или UUID
+[[rules]]
+id = "heroku-api-key-legacy"
+description = "Heroku API key: full control of the account's apps."
+regex = '''(?i)heroku[\w.-]{0,24}?(?:api_?key|token|secret)["']?[ \t]*[:=][ \t]*["']?([0-9a-f]{32}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\b'''
+keywords = ["heroku"]
+
+[[rules]]
+id = "docker-registry-auth"
+description = "Docker registry login (base64 of user:password or a token)."
+path = '''(?i)(?:^|/)(?:\.dockercfg|config\.json)$'''
+regex = '''"auth"\s*:\s*"([A-Za-z0-9+/=]{12,})"'''
+keywords = ["\"auth\""]
+
+# ---------------------------------------------------------------- Хэши паролей
+
+[[rules]]
+id = "repoguard-password-hash"
+description = "Password hash (bcrypt, sha512crypt, sha256crypt, md5crypt, apr1, argon2). Weak passwords can be cracked offline."
+regex = '''(\$2[abxy]\$\d{2}\$[./A-Za-z0-9]{53}|\$[56]\$(?:rounds=\d{1,7}\$)?[./A-Za-z0-9]{1,16}\$[./A-Za-z0-9]{43,86}|\$(?:1|apr1)\$[./A-Za-z0-9]{1,8}\$[./A-Za-z0-9]{22}|\$argon2(?:id|i|d)\$v=\d+\$m=\d+,t=\d+,p=\d+\$[A-Za-z0-9+/]{8,}\$[A-Za-z0-9+/]{16,})'''
+keywords = ["$2a$", "$2b$", "$2x$", "$2y$", "$1$", "$5$", "$6$", "$apr1$", "$argon2"]
+# Хэш слова «password» из фабрик Laravel и документации
+[[rules.allowlists]]
+stopwords = ["92ixunpkjo0roq5bymi.ye4okoea3ro9llc/.og/at2.uhewg/igi"]
+# Заведомо ненастоящий хэш для защиты от тайминг-атак: DUMMY_HASH = "$argon2id$…"
+[[rules.allowlists]]
+regexTarget = "line"
+regexes = ['''(?i)dummy|fake|example|sample''']
+
+# ---------------------------------------------------------------- Фреймворки
+
+[[rules]]
+id = "django-secret-key"
+description = "Django/Flask SECRET_KEY: it signs sessions, cookies and password reset links, so an attacker can forge them."
+path = '''(?i)\.py$'''
+regex = '''(?m)(?:^[ \t]*SECRET_KEY[ \t]*=[ \t]*(?:os\.environ\.get\([^,\n]+,[ \t]*|os\.getenv\([^,\n]+,[ \t]*)?|\bconfig\[["']SECRET_KEY["']\][ \t]*=[ \t]*)["']([^"'\n]{16,})["']'''
+keywords = ["secret_key"]
+[[rules.allowlists]]
+regexes = ['''(?i)change|your|example|placeholder|replace|^test''']
+
+# ---------------------------------------------------------------- Форматы файлов
+
+# Логин и пароль в URL: .git-credentials, remote с токеном, ftp://user:pass@host
+[[rules]]
+id = "repoguard-url-credentials"
+description = "Password or token inside a URL (user:password@host)."
+regex = '''(?i)\b(?:https?|ftps?|sftp|ssh|git|smtps?|imaps?|ldaps?|svn)://[^:\s/'"<>]{1,100}:([^\s/'"<>]{3,200})@[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)+'''
+keywords = ["http", "ftp", "ssh", "git", "smtp", "imap", "ldap", "svn"]
+[[rules.allowlists]]
+regexes = ['''(?i)^(?:password|pass|pwd|secret|token|changeme|x-oauth-basic|\$\{?[a-z_]+\}?|<[^>]+>|\[[^\]]+\]|\{\{.*|your[-_a-z]*|.*your[-_]?(?:password|token).*|\*+|x+)$''']
+[[rules.allowlists]]
+paths = ['''(?i)\.(?:md|markdown|rst|adoc|txt|html?)$''']
+# Пример из документации: http://tobi:hello@example.com
+[[rules.allowlists]]
+regexTarget = "match"
+regexes = ['''(?i)@(?:[a-z0-9-]+\.)*(?:example\.(?:com|org|net)|example|test|invalid)(?:[:/?#]|$)''']
+
+# Ключ Rails, которым шифруется config/credentials.yml.enc
+[[rules]]
+id = "rails-master-key"
+description = "Rails master key: decrypts config/credentials.yml.enc with all app secrets."
+path = '''(?i)(?:^|/)(?:master|credentials/[a-z0-9_-]+)\.key$'''
+regex = '''\A\s*([0-9a-f]{32})\s*\z'''
+
+# Закрытая часть ключа PuTTY (.ppk)
+[[rules]]
+id = "putty-private-key"
+description = "PuTTY private key (.ppk): SSH access to the servers where this key is authorized."
+regex = '''Private-Lines:\s*\d+\r?\n([A-Za-z0-9+/=]{40,}(?:\r?\n[A-Za-z0-9+/=]{4,})*)'''
+keywords = ["private-lines:"]
+
+# Секретный ключ AWS рядом с идентификатором, без имени поля: client("AKIA…", "wJal…")
+[[rules]]
+id = "aws-secret-access-key-paired"
+description = "AWS secret access key next to its access key ID: together they give access to the AWS account."
+regex = '''\b(?:AKIA|ASIA)[A-Z2-7]{16}["'`][ \t]*[,:;)][^\n]{0,40}?["'`]([A-Za-z0-9/+]{40})["'`]'''
+keywords = ["akia", "asia"]
+entropy = 3.5
+[[rules.allowlists]]
+stopwords = ["example"]
+
+# ---------------------------------------------------------------- Конфиги программ
+
+# IRC-клиенты (irssi, weechat, hexchat, скрипты ботов): пароль сервера, NickServ, SASL
+[[rules]]
+id = "repoguard-irc-password"
+description = "IRC password (server, NickServ or SASL) in a client or bot config."
+regex = '''(?im)^[ \t]*(?:export[ \t]+)?["']?(?:irc_?pass(?:word)?|sasl_?pass(?:word)?|nickserv_?pass(?:word)?|irc\.server\.[a-z0-9_.-]+\.(?:password|sasl_password))["']?[ \t]*[=:][ \t]*["']?([^\s"';#]{3,128})'''
+keywords = ["irc_pass", "ircpass", "sasl_pass", "saslpass", "nickserv", "irc.server."]
+[[rules.allowlists]]
+regexes = ['''(?i)^(?:\$\{?[a-z_]+\}?|<[^>]+>|\*+|x+|changeme)$''']
+
+# NickServ IDENTIFY в автокомандах irssi / hexchat / weechat
+[[rules]]
+id = "repoguard-irc-nickserv-identify"
+description = "NickServ IDENTIFY command with the account password."
+regex = '''(?i)(?:/msg|privmsg)[ \t]+nickserv[ \t:]+identify[ \t]+(?:[^\s"';]+[ \t]+)?([^\s"';]{4,128})'''
+keywords = ["nickserv"]
+
+# Вебхук Tines: URL с двумя 32-символьными ключами — запускает историю (story) без входа
+[[rules]]
+id = "tines-webhook"
+description = "Tines webhook URL: anyone with it can trigger the story."
+regex = '''https://[a-z0-9-]+\.tines\.(?:com|io)/webhook/([a-f0-9]{32}/[a-f0-9]{32})'''
+keywords = ["tines."]
+
+# Maven: пароль сервера, зашифрованный мастер-паролем ({…} в settings.xml),
+# и сам мастер-пароль в settings-security.xml — вместе они расшифровываются
+[[rules]]
+id = "maven-encrypted-password"
+description = "Maven password encrypted with the master password. With settings-security.xml it can be decrypted."
+regex = '''<password>\s*(\{[A-Za-z0-9+/]{20,}={0,2}\})\s*</password>'''
+keywords = ["<password>"]
+
+[[rules]]
+id = "maven-master-password"
+description = "Maven master password (settings-security.xml): decrypts every password in settings.xml."
+regex = '''<master>\s*(\{[A-Za-z0-9+/]{20,}={0,2}\})\s*</master>'''
+keywords = ["<master>"]

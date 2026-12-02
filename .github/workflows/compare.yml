@@ -1,0 +1,74 @@
+# Сравнение с другими сканерами на одних и тех же репозиториях.
+# Запуск вручную: gh workflow run compare.yml
+# Проверка ключей у сервисов (trufflehog verification) выключена: секреты никуда не отправляются.
+name: Compare with other scanners
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build RepoGuard CLI
+        run: cargo build --release -p repoguard-cli --locked
+
+      - name: Corpora
+        run: |
+          mkdir -p corpora out
+          cd corpora
+          git clone -q https://github.com/Plazmaz/leaky-repo.git leaky-repo
+          git -C leaky-repo -c advice.detachedHead=false checkout -q 2e951359cac53addbee56437da3ffb546e3dfe24
+          git clone -q https://github.com/GitGuardian/sample_secrets.git sample_secrets
+          git clone -q https://github.com/trufflesecurity/test_keys.git test_keys
+          for r in expressjs/express pallets/flask laravel/laravel fastapi/full-stack-fastapi-template vercel/commerce django/django; do
+            git clone -q --depth 1 https://github.com/$r.git clean-${r#*/}
+          done
+          for d in *; do echo "$d $(git -C $d rev-parse --short HEAD)"; done | tee ../out/corpora.txt
+
+      - name: Install other scanners
+        run: |
+          pip install --quiet detect-secrets
+          docker pull -q ghcr.io/gitleaks/gitleaks:latest
+          docker pull -q trufflesecurity/trufflehog:latest
+          docker run --rm ghcr.io/gitleaks/gitleaks:latest version | sed 's/^/gitleaks /' | tee -a out/versions.txt
+          docker run --rm trufflesecurity/trufflehog:latest --version 2>&1 | tee -a out/versions.txt
+          detect-secrets --version | sed 's/^/detect-secrets /' | tee -a out/versions.txt
+
+      - name: Scan current files
+        run: |
+          for d in corpora/*; do
+            n=$(basename $d)
+            ./target/release/repoguard scan "$d" --no-history --no-deps -q --format json > out/repoguard-files-$n.json || true
+            docker run --rm -v "$PWD/$d:/repo" -v "$PWD/out:/out" ghcr.io/gitleaks/gitleaks:latest dir /repo --no-banner \
+              --exit-code 0 --report-format json --report-path /out/gitleaks-files-$n.json || true
+            docker run --rm -v "$PWD/$d:/repo" trufflesecurity/trufflehog:latest filesystem /repo --json --no-verification \
+              --no-update 2>/dev/null > out/trufflehog-files-$n.jsonl || true
+            (cd $d && detect-secrets scan --all-files > ../../out/detect-secrets-files-$n.json 2>/dev/null) || true
+          done
+
+      - name: Scan git history
+        run: |
+          for n in sample_secrets test_keys leaky-repo; do
+            d=corpora/$n
+            ./target/release/repoguard scan "$d" --no-deps -q --format json > out/repoguard-history-$n.json || true
+            docker run --rm -v "$PWD/$d:/repo" -v "$PWD/out:/out" ghcr.io/gitleaks/gitleaks:latest git /repo --no-banner \
+              --exit-code 0 --report-format json --report-path /out/gitleaks-history-$n.json || true
+            docker run --rm -v "$PWD/$d:/repo" trufflesecurity/trufflehog:latest git file:///repo --json --no-verification \
+              --no-update 2>/dev/null > out/trufflehog-history-$n.jsonl || true
+          done
+
+      - name: Mask secrets in reports
+        # В артефакт попадают только первые 4 символа каждого значения
+        run: sudo chown -R "$USER" out && python3 tools/mask_reports.py out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compare
+          path: out/
